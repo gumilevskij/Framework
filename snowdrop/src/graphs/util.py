@@ -785,7 +785,72 @@ def plotSteadyState(path_to_dir,variables,arr_ss,par_ss,sizes=None,fig_sizes=(12
     
     return figs
         
- 
+def plotFanChart(path_to_dir,dates,series,titles,header=None,
+                 xlabel=None,ylabel=None,
+                 quantiles=[0,0.05,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.95],
+                 start=None,end=None,sizes=(1,1),fig_sizes=(8,6),save=False):
+    """    
+    Plot fan chart.
+    
+    Parameters:
+        :param path_to_dir: Path to the folder where figures are saved.
+        :type path_to_dir: str.
+        :param title: title of graph.
+        :type title: str.
+        :param series: data series.
+        :type series: pandas series.
+        :param quantiles: quantiles.
+        :type quantiles: list.
+        :param sizes: Subplots dimensions.
+        :type sizes: tuple.
+        :param fig_sizes: Figure sizes.
+        :type fig_sizes: tuple.
+        :param start: start of historic data.
+        :type start: datetime.
+        :param end: end of historic data.
+        :type end: datetime.
+        :param save: If True saves plot in a pdf format.
+        :type save: bool.
+        :param ext: Format of the saved file.
+        :type ext: str.
+    """
+    n = len(titles)
+    nc = int(np.floor(len(quantiles)/2))
+    rows,columns = sizes
+    
+    fig = plt.figure(figsize=fig_sizes)
+
+    for i in range(n):
+        title = titles[i]
+        ser = series[i]
+        ax = plt.subplot(rows,columns,1+i)
+        ax.set_title(title,loc='center',wrap=True)
+        if not xlabel is None:
+            ax.set_xlabel(xlabel)
+        if not ylabel is None:
+            ax.set_ylabel(ylabel)
+        ax.plot(ser[nc],lw=3,color='k')
+        for j in range(2,len(quantiles)):            
+            ax.plot(dates,ser[j].values,lw=1,color='grey',alpha=0.1)   
+        for j in range(2,len(ser)):            
+            ax.fill_between(dates,ser[j-1].values,ser[j].values,lw=2,color='blue',alpha=0.5-0.1*abs(nc-j))          
+        plt.figtext(0.77,0.85,"Projection -->",fontsize=12,fontstyle='italic',color="k")
+        ax.set_xlim(dates[0],end)
+        ax.axvspan(start,end,color='lightblue',alpha=0.1)
+        plt.setp(ax.get_xticklabels(),rotation=45,ha="right")
+        ax.grid(True)
+        
+    if len(titles) > 1:
+        plt.suptitle(header)
+    plt.tight_layout()
+    
+    if save:
+        plt.savefig(path_to_dir+"/"+header+'.pdf')
+    
+    plt.show(block=False)
+    plt.close(fig)
+
+    
 def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=(12,10),save=False,highlight=None,stacked=True,isLastLinePlot=True,zero_line=False,bPercent=False,show=True,ext=None):
     """    
     Plot time series.
@@ -799,6 +864,8 @@ def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=
         :type titles: list.
         :param labels: List of graphs labels.
         :type labels: list.
+        :param series: data series.
+        :type series: pandas series.
         :param sizes: Subplots dimensions.
         :type sizes: tuple.
         :param save: If True saves plot in a pdf format.
@@ -863,7 +930,7 @@ def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=
     n_chunks = int(np.ceil(n_titles/chunk))
     barWidth = 70
     alpha = 1.0
-    e = None; data = {}
+    e = None; lbls = []; data = {}
     for k in range(n_chunks):
         fig = plt.figure(figsize=fig_sizes)
         _titles = titles[k*chunk:(k+1)*chunk]
@@ -985,13 +1052,9 @@ def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=
                     #     ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter('%Y'))
             
             if b: 
-                if len(data)>0:
+                if len(lbls)>0:
                     plt.legend(loc="best",mode="expand",ncol=min(6,len(lbls)),fontsize='medium')
-                else:
-                    plt.legend(loc="best",fontsize='medium')
-            plt.grid(True)
-            plt.xticks(rotation=45)
-            plt.tight_layout()
+
                 
             if not highlight is None:
                 if isinstance(highlight[0],str):
@@ -1000,9 +1063,13 @@ def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=
                     x2 = dt.strptime(highlight[1],"%Y-%m-%d")
                 else:
                     x1 = highlight[0]
-                    x2 = highlight[1]
+                    x2 = highlight[-1]
                 
                 plt.axvspan(x1,x2,color='lightgray',alpha=0.2) 
+                
+            plt.grid(True)
+            plt.xticks(rotation=45)
+            plt.tight_layout()
     
         if len(titles) > 12:
             fig.autofmt_xdate(bottom=0.1, rotation=45, ha='right', which='major')
@@ -1219,7 +1286,7 @@ def plotSeries(path_to_dir,header,titles,labels,series,sizes=None,xlabel=[],ylab
     return fig
 
 
-def barPlot(path_to_dir,titles,data,labels=None,xLabel=None,yLabel=None,sizes=None,plot_variables=False,fig_sizes=(8,6),save=False,show=True,ext=None):
+def barPlot(path_to_dir,titles,data,labels=None,xLabel=None,xtics=None,yLabel=None,sizes=None,plot_variables=False,fig_sizes=(8,6),save=False,show=True,ext=None):
     """    
     Plot bar graph.
     
@@ -1283,8 +1350,10 @@ def barPlot(path_to_dir,titles,data,labels=None,xLabel=None,yLabel=None,sizes=No
             zMinus = 0.5*(data[i]-np.abs(data[i])) 
             ax.bar(x=labels[i],height=zPlus,width=barWidth,align='center',alpha=alpha,edgecolor="black")
             ax.bar(x=labels[i],height=zMinus,width=barWidth,align='center',alpha=alpha,edgecolor="black")
+            
+            if not xtics is None:
+                ax.set_xticklabels(xtics)
             plt.grid(True)
-            plt.tight_layout()
     
     else:
         if isinstance(data[0],(list,tuple,np.ndarray)):
@@ -1306,7 +1375,9 @@ def barPlot(path_to_dir,titles,data,labels=None,xLabel=None,yLabel=None,sizes=No
             plt.xlabel(xLabel)
         if not yLabel is None:
             plt.ylabel(yLabel)
-        plt.tight_layout()
+           
+
+    plt.tight_layout()
             
     if show:
         plt.show(block=False)

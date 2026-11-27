@@ -20,11 +20,11 @@ def solve_quadratic_determinantal_equation(model,steady_state,p=None,suppress_wa
     It applies substitution algorithm similar to Binder and Pesaran (1995).
 	For general system of the form
     
-    .. math:: F * x_{t+1} + C * x_{t} + L * x_{t-1} + C = G * w_{t+1},  w = Normal(0, Q) 
+    .. math:: F * x_{t+1} + C * x_{t} + L * x_{t-1} + c + psi * w_{t+1},  w = Normal(0, Q) 
     		
     We seek solution of the form
         
-	.. math:: x_{t+1} = A * x_{t} + B + E * w_{t+1}
+	.. math:: x_{t+1} = A * x_{t} + B + R * w_{t+1}
     
     
     For details please see https://callumjones.github.io/files/dynare_str.pdf
@@ -157,7 +157,7 @@ def solve_recursive(F,C,L,c,psi,N=300,TOLERANCE = 1.e-8,suppress_warnings=False)
     W = la.inv(QN)
     A = -W @ L
     R = -W @ psi
-    B = -W @ c
+    B = -la.solve(I+F@A+F,c)
     Z = -W @ F
 
 #    printResults(A,B,R)
@@ -179,7 +179,7 @@ def solve_quadratic_equation(F,C,L,c,psi,N=1000,TOLERANCE = 1.e-12,suppress_warn
     
     Representing
     
-    .. math:: x_{t} = A*x_{t} + z_{t}
+    .. math:: x_{t} = A*x_{t-1} + z_{t}
    
     and substituting, we can decouple x and z by finding matrix A satisfying quadratic equation
     
@@ -246,7 +246,8 @@ def solve_quadratic_equation(F,C,L,c,psi,N=1000,TOLERANCE = 1.e-12,suppress_warn
     # Use Recursive Method of Binder and Pesaran (1995) to compute the forward part of the solution
     W = la.pinv(I-F@A)
     R = W @ psi
-    B = W @ c
+    B = la.solve(I-F@A-F,c)
+    
     Z = W @ F	
      
     return A, B, R, Z, W
@@ -261,7 +262,6 @@ def getMatrices(model,n,y,t=None):
         
     # Find matrices of state-space model.
     if t is None:
-        t = 0
         y1 = y2 = y3 = y
     else:
         y1 = y[max(0,t-1)]; y2 = y[t]; y3 = y[t+1]
@@ -334,16 +334,29 @@ if __name__ == "__main__":
     
     print('Quadratic and Recursive solvers difference:')
     print('Matrix A:')
-    print(A1-A2)
+    print(np.allclose(A1,A2))
     print('Matrix B:')
-    print(B1-B2)
+    print(np.allclose(B1,B2))
     print('Matrix R:')
-    print(r1-r2)
+    print(np.allclose(r1,r2))
     print('Matrix Z:')
-    print(Z1-Z2)
+    print(np.allclose(Z1,Z2))
     print('Matrix W:')
-    print(W1-W2)
+    print(np.allclose(W1,W2))
     print()
 
+    # Sanity check for the constant term
+    F=np.array([[-0.5]]) 
+    C=np.array([[1]]) 
+    L=np.array([[-0.3]]) 
+    c=np.array([-1]) 
+    psi=np.array([[1]])
+    A,B,r,Z,W = solve_quadratic_equation(F=F,C=C,L=L,c=c,psi=psi)
+    #A,B,r,Z,W = solve_recursive(F=F,C=C,L=L,c=c,psi=psi)
+    print(A,B,r)
+    ss = -la.inv(F+C+L)@c
+    res = (1-A)*ss - B
+    print(f"Residual:  {np.max(np.abs(res))}")
+    # print(A,B,r)
 
 
