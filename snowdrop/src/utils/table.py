@@ -283,7 +283,7 @@ def test2():
     headers  = ['YoY Inflation','QoQ Core Inflation','Nom. Exch. Rate, 100*log','Policy Rate','Output Gap']
     colNames = ['t+1','t+2','t+3','t+4','t+5','t+6']
     rowNames = ['Mean','Median','Std','SE']
-    fout = os.path.abspath(path + "\\..\\..\\graphs\\statistics.pdf")
+    fout = os.path.abspath(path + "\\..\\..\\..\\graphs\\statistics.pdf")
     data = []
     for i in range(len(headers)):
         data.append(matrix)

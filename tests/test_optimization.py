@@ -18,13 +18,15 @@ def test(fname='OPT/armington.yaml'):
 
     Plot = not 'pytest' in sys.modules
     
+    fname = 'OPT/stdcge.yaml' 
+    #fname = 'OPT/splcge.yaml' 
     #fname = 'OPT/melitz.yaml' # Melitz model example 
     #fname = 'OPT/krugman.yaml' # Krugman model example 
     #fname = 'OPT/armington.yaml' # Armington model example 
     #fname = 'OPT/transport.yaml' # Transportation expenses minimization example 
     
     if Plot:
-        plot_variables = ["c","Y","Q","P"]
+        plot_variables = ["c","Y","Q","P","X","Z","px","pf"]
     else:
         plot_variables = None
 

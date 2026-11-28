@@ -225,7 +225,7 @@ def runDICEmodel(file_path,data_path):
             util = -tstep * scale1 * util - scale2
         except:
             util = 1.e6 + it
-        if it%1000 == 0:
+        if it%10000 == 0:
             print(f"iter={it}, utility={util:.2f}")
         return util
     
@@ -289,7 +289,7 @@ if __name__ == '__main__':
     """ The main test program. """
      
     fname = 'supplements/models/CLIMATE/DICE/dice.yaml' # Model file name
-    fout = 'data/CLIMATE/results.csv'     # Results are saved in this file
+    fout = 'output/data/CLIMATE/DICE/results.csv'     # Results are saved in this file
 
     # Path to model file
     file_path = os.path.abspath(os.path.join(working_dir, fname))

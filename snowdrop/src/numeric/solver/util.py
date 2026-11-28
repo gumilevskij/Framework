@@ -2177,9 +2177,156 @@ def check():
     print(uf.parent)
     print(uf.rank)
     print("Number of connected components:", uf.count)
+    
+def generate_random_orthogonal_matrix(n):
+    """
+    Generating Random Orthogonal Matrix  from Haar Distribution (Python)
+    """
+    # Generate a random n x n matrix with standard normal entries
+    M = np.random.randn(n, n)
+    # QR decomposition
+    Q, R = np.linalg.qr(M)
+    # Adjust signs to ensure uniform distribution
+    d = np.diag(R)
+    ph = d / np.abs(d)
+    Q = Q * ph
+    return Q
+
+def givens_rotation(n, i, j, theta):
+    """
+    Create an n x n Givens rotation matrix that rotates in the (i,j) plane by angle theta.
+    Indices i, j are zero-based.
+    """
+    G = np.eye(n)
+    c = np.cos(theta)
+    s = np.sin(theta)
+    G[i, i] = c
+    G[j, j] = c
+    G[i, j] = -s
+    G[j, i] = s
+    return G
+
+def construct_rotation_matrix(n, angles):
+    """
+    Construct an orthogonal matrix Q as a product of Givens rotations.
+    angles: list or array of length n(n-1)/2 containing rotation angles.
+    The order of rotations can be fixed, for example:
+    (0,1), (0,2), ..., (1,2), (1,3), ..., etc.
+    """
+    Q = np.eye(n)
+    idx = 0
+    for i in range(n-1):
+        for j in range(i+1, n):
+            G = givens_rotation(n, i, j, angles[idx])
+            Q = Q @ G
+            idx += 1
+    return Q
+
+def compute_impulse_responses(A_matrices, B, horizons):
+    """
+    Compute impulse response functions (IRFs) for a VAR(p) model.
+    
+    Parameters:
+    - A: list of coefficient matrices [A1, A2, ..., Ap], each n x n
+    - B: structural impact matrix (n x n)
+    - horizons: number of periods to compute IRFs
+    
+    Returns:
+    - irfs: array of shape (horizons+1, n, n), IRFs for each horizon and shock
+    """
+    n = B.shape[0]
+    p = len(A)
+    irfs = np.zeros((horizons+1, n, n))
+    irfs[0] = B  # impact at horizon 0
+    
+    # Companion form matrix
+    comp_matrix = np.zeros((n*p, n*p))
+    for i in range(p):
+        comp_matrix[:n, i*n:(i+1)*n] = A[i]
+    if p > 1:
+        comp_matrix[n:, :-n] = np.eye(n*(p-1))
+    
+    # Initial state vector for IRF calculation
+    state = np.zeros((n*p, n))
+    state[:n, :] = B
+    
+    for h in range(1, horizons+1):
+        state = comp_matrix @ state
+        irfs[h] = state[:n, :]
+    
+    return irfs
+
+def check_sign_restrictions(irfs, sign_restrictions):
+    """
+    Check if IRFs satisfy sign restrictions.
+    
+    Parameters:
+    - irfs: array (horizons+1, n, n) impulse responses
+    - sign_restrictions: dict with keys as (variable_index, horizon) and values as +1 or -1
+    
+    Returns:
+    - True if all restrictions are satisfied, False otherwise
+    """
+    for (var_idx, horizon), sign in sign_restrictions.items():
+        # Check sign of response to first shock (column 0)
+        response = irfs[horizon, var_idx, 0]
+        if sign == 1 and response < 0:
+            return False
+        if sign == -1 and response > 0:
+            return False
+    return True
+
 
 if __name__ == '__main__':
     """Main program."""
-    test_hermite()
-    check()
+    # test_hermite()
+    # check()
     
+    n = 3
+    I = np.eye(n)
+    Q = generate_random_orthogonal_matrix(n)
+    print("\nRandom orthogonal matrix Q:\n", Q)
+    print("Check orthogonality Q'Q:", np.allclose(Q.T@Q,I,atol=1.e-10))
+    
+    num_angles = n * (n - 1) // 2
+    angles = np.random.uniform(low=0, high=2*np.pi, size=num_angles)
+    Q = construct_rotation_matrix(n, angles)
+    print("\n\nOrthogonal matrix Q from Givens rotations:\n", Q)
+    print("Check orthogonality Q'Q:", np.allclose(Q.T@Q,I,atol=1.e-10))
+    
+        
+    # VAR(1) coefficient matrix A1 
+    A1 = np.array([[0.5, 0.1, 0.0],
+                   [0.0, 0.4, 0.1],
+                   [0.0, 0.0, 0.3]])
+    
+    A = [A1]
+    
+    # Covariance matrix of reduced-form residuals
+    Sigma_u = np.array([[1.0, 0.5, 0.3],
+                        [0.5, 1.0, 0.2],
+                        [0.3, 0.2, 1.0]])
+    
+    # Cholesky factor P
+    P = np.linalg.cholesky(Sigma_u)
+    
+    # Generate random Q and compute B
+    Q = generate_random_orthogonal_matrix(n)
+    B = P @ Q
+    
+    # Compute IRFs for 10 horizons
+    irfs = compute_impulse_responses(A, B, horizons=10)
+    
+    # Define sign restrictions: variable 0 positive at horizon 0, variable 1 negative at horizon 1
+    sign_restrictions = {
+        (0, 0): 1,
+        (1, 1): -1,
+    }
+    
+    # Check if restrictions hold
+    if check_sign_restrictions(irfs, sign_restrictions):
+        print("\nSign restrictions satisfied for this Q matrix.")
+        print(irfs)
+    else:
+        print("\nSign restrictions NOT satisfied for this Q matrix.")
+        

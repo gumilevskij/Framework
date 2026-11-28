@@ -172,7 +172,7 @@ def readIrisModelFile(file_path,conditions={},bFillValues=True,
     elif header in strMeasurementVariables:
         txtMeasVar = '\n'.join(txt).replace(';',' ').replace('',' ').replace('\t',' ').split('\n')
     elif header in strParameters:
-        txtParams = '\n'.join(txt).replace(';','').replace(',',' ').split('\n')
+        txtParams = '\n'.join(txt).replace(';','').replace(',',' ').strip()
     elif header in strShocks:
         txtShocks = '\n'.join(txt).replace('var ','').replace(';','').replace(',',' ').split('\n')
     elif header in strMeasuarementShocks:
@@ -184,29 +184,38 @@ def readIrisModelFile(file_path,conditions={},bFillValues=True,
     eqs = [x.replace("\t","").replace(" ","") for x in txtEqs if not "'" in x]
     txtMeasEqs = [x.replace("\t","").replace(" ","") for x in txtMeasEqs if not "'" in x]
     
-    labels = []; txts = []; i = 0
+    labels = []; txts = []
     var_labels = []; meas_labels = []; shock_labels = []; param_labels = []
-    for txt in [txtEndogVars,txtMeasVar,txtParams,txtShocks]:
+    for i,txt in enumerate([txtEndogVars,txtMeasVar,txtParams,txtShocks]):
         var = []
-        i += 1
         for t in txt:
             s = t.replace('\t',' ').strip()
+            if i==2 and not ('"' in s or "'" in s):
+                if not "%" in s:
+                    arr = s.split(' ')
+                    for v in arr:
+                        if len(v) > 0: 
+                            var.append(v)
             arr = [s for s in re.split(r"[);\W]+", s)]
             if s.startswith("'") or s.startswith('"'):
                 v = arr[-1]
             else:
                 v = arr[0]
-            var.append(v)
+            if not v in var:
+                var.append(v)
             lbl = t.replace('\t',' ').replace('\r\n','').replace('\n','').replace('"','').replace("'","").strip()
-            if lbl.endswith(v):
-                lbl = lbl[:-len(v)].strip()
+            if v in lbl:
+                if lbl.endswith(v):
+                    lbl = lbl[:-len(v)].strip()
+                elif lbl.startswith(v):
+                    lbl = lbl[len(v):].strip()
             if lbl.startswith("%"):
                 lbl = lbl[1:].strip()
-            if i == 1:
+            if i == 0:
                 var_labels.append(lbl)
-            elif i == 2:
+            elif i == 1:
                 meas_labels.append(lbl)
-            elif i == 3:
+            elif i == 2:
                 param_labels.append(lbl)
             else:
                 shock_labels.append(lbl)
@@ -427,7 +436,8 @@ def getIrisModel(fpath,calibration={},options={},conditions={},use_cache=False,
         name = os.path.basename(file_path)
         infos = {'name': name,'filename' : file_path}   
         
-        eqs,measEqs,params,variables,measVar,measEqs,shocks,measShocks,ss,labels = \
+
+        eqs,measEqs,params,variables,measVar,measEqs,shocks,measShocks,ss,labels,meas_labels,shock_labels,param_labels = \
             readIrisModelFile(file_path=file_path,conditions=conditions,bFillValues=False,
                               strVariables=tag_variables,strShocks=tag_shocks,strParameters=tag_parameters,strEquations=tag_equations,
                               strMeasurementVariables=tag_measurement_variables,strMeasurementEquations=tag_measurement_equations,

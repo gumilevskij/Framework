@@ -693,7 +693,8 @@ def Bryson_Frazier_Smoother(x,u,F,H,K,Sinv,P,L,l):
     xs = x - P @ l
     # and covariance
     Ps = P - P.T @ L @ P
-    
+    Ps = 0.5 * (Ps + Ps.T)
+
     return xs,Ps,L,l 
 
 
@@ -805,7 +806,7 @@ def DK_Filter(x, xtilde, y, v, T, Z, P, H, Q, K, C=0, ind_non_missing=None, t=-1
      
   
     return xn, xtilde, v, P, K, F, iF, log_likelihood
-                                
+                 
 
 def DK_Smoother(x,y,T,Z,F,iF,P,QRt,K,H,r,v,ind_non_missing=None,t=-1):
     r"""
@@ -886,7 +887,7 @@ def DK_Smoother(x,y,T,Z,F,iF,P,QRt,K,H,r,v,ind_non_missing=None,t=-1):
     return xs,r,res,etahat,epsilonhat
 
 
-def Durbin_Koopman_Non_Diffuse_Filter(x, xtilde, y, T, Z, P, H, Q, C=0, bUnivariate = False, ind_non_missing=None, tol1=1.e-6, tol2=1.e-6, t=-1):
+def DK_Non_Diffuse_Filter(x, xtilde, y, T, Z, P, H, Q, C=0, bUnivariate = False, ind_non_missing=None, tol1=1.e-6, tol2=1.e-6, t=-1):
     r"""
     Implement non-diffusive Durbin & Koopman version of Kalman filter algorithm for state-space model.
                
@@ -1012,7 +1013,7 @@ def Durbin_Koopman_Non_Diffuse_Filter(x, xtilde, y, T, Z, P, H, Q, C=0, bUnivari
     return xn, xtilde, v, P, P1, K, F,  iF, bUnivariate, log_likelihood
                 
 
-def Durbin_Koopman_Non_Diffuse_Smoother(x,y,T,Z,F,iF,P,P1,QRt,K,r,v,ind_non_missing=None,bUnivariate=False,tol=1.e-6,t=-1):
+def DK_Non_Diffuse_Smoother(x,y,T,Z,F,iF,P,P1,QRt,K,r,v,ind_non_missing=None,bUnivariate=False,tol=1.e-6,t=-1):
     r"""
     Implement non-diffusive Durbin-Koopman smoother for state-space model.
     
@@ -1104,7 +1105,7 @@ def Durbin_Koopman_Non_Diffuse_Smoother(x,y,T,Z,F,iF,P,P1,QRt,K,r,v,ind_non_miss
     return xhat,r,res,etahat 
 
 
-def Durbin_Koopman_Diffuse_Filter(x, xtilde, y, T, Z, P, H, Q, C=0, bUnivariate = False, ind_non_missing=None, Pstar=None, Pinf=None, tol1=1.e-6, tol2=1.e-6, t=-1):
+def DK_Diffuse_Filter(x, xtilde, y, T, Z, P, H, Q, C=0, bUnivariate = False, ind_non_missing=None, Pstar=None, Pinf=None, tol1=1.e-6, tol2=1.e-6, t=-1):
     r"""
     Implement diffuse Durbin & Koopman version of Kalman filter algorithm for state-space model.
                
@@ -1355,7 +1356,7 @@ def Durbin_Koopman_Diffuse_Filter(x, xtilde, y, T, Z, P, H, Q, C=0, bUnivariate 
     return xn, xtilde, v, P, P1, K, Kinf, Kstar, L, Linf, Lstar, F, Finf, Fstar, iF, log_likelihood, diffuse, Pstar, Pinf, Pstar1, Pinf1, Finf_singular, bUnivariate
                 
 
-def Durbin_Koopman_Diffuse_Smoother(x,y,T,Z,F,iF,QRt,K,Kstar,Kinf,H,
+def DK_Diffuse_Smoother(x,y,T,Z,F,iF,QRt,K,Kstar,Kinf,H,
                                     P,P1,Pstar,Pinf,Pstar1,Pinf1,v,r,r0,r1,
                                     Linf=None,Lstar=None,ind_non_missing=None,
                                     diffuse=True,Finf_singular=False,bUnivariate=False,

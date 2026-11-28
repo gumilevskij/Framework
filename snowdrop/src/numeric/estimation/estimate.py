@@ -22,8 +22,8 @@ from snowdrop.src.preprocessor.function import get_function_and_jacobian
 from snowdrop.src.utils.distributions import getHyperParameters 
 from snowdrop.src.utils.distributions import pdf 
 from snowdrop.src.model.settings import PriorAssumption,FilterAlgorithm
-from snowdrop.src.numeric.filters.filters import DK_Filter as dk_filter
-from snowdrop.src.numeric.filters.filters import Durbin_Koopman_Non_Diffuse_Filter as dk_non_diffuse_filter 
+from snowdrop.src.numeric.filters.filters import DK_Filter
+from snowdrop.src.numeric.filters.filters import DK_Non_Diffuse_Filter
 import snowdrop.src.numeric.solver.linear_solver as ls 
 from snowdrop.src.utils.prettyTable import PrettyTable 
  
@@ -227,10 +227,10 @@ def run(y0,model,T,Qm=None,Hm=None,obs=None,steady_state=None,
                 for t in range(nt): 
                     if not model.FILTER is None and model.FILTER.value == FilterAlgorithm.Non_Diffuse_Filter.value:
                         ft,filtered,residual,P,_,K,S,Sinv,bUnivariate,loglk  = \
-                            dk_non_diffuse_filter(x=ft,xtilde=filtered,y=obs[t],T=F1,Z=Z,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing[t]) 
+                            DK_Non_Diffuse_Filter(x=ft,xtilde=filtered,y=obs[t],T=F1,Z=Z,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing[t]) 
                     elif model.FILTER.value == FilterAlgorithm.Durbin_Koopman.value: 
                         ft,filtered,residual,P,K,S,Sinv,loglk = \
-                            dk_filter(x=ft,xtilde=filtered,y=obs[t],v=residual,T=F1,Z=Z,P=P,H=Hm,Q=Q,K=K,C=C,ind_non_missing=ind_non_missing[t],t=t)
+                            DK_Filter(x=ft,xtilde=filtered,y=obs[t],v=residual,T=F1,Z=Z,P=P,H=Hm,Q=Q,K=K,C=C,ind_non_missing=ind_non_missing[t],t=t)
                      
                     res += np.sum(residual**2) 
                     if np.isnan(loglk): 
@@ -351,10 +351,10 @@ def run(y0,model,T,Qm=None,Hm=None,obs=None,steady_state=None,
                         # Apply Kalman filter to find log-likelyhood 
                         if not model.FILTER is None and model.FILTER.value == FilterAlgorithm.Non_Diffuse_Filter.value:
                             ft,filtered,residual,P,_,K,S,Sinv,bUnivariate,loglk  = \
-                                dk_non_diffuse_filter(x=ft,xtilde=filtered,y=obs[t],T=F1,Z=Z,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing[t]) 
+                                DK_Non_Diffuse_Filter(x=ft,xtilde=filtered,y=obs[t],T=F1,Z=Z,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing[t]) 
                         elif model.FILTER.value == FilterAlgorithm.Durbin_Koopman.value: 
                             ft,filtered,residual,P,K,S,Sinv,loglk = \
-                                dk_filter(x=ft,xtilde=filtered,y=obs[t],v=residual,T=F1,Z=Z,P=P,H=Hm,Q=Q,K=K,C=C,ind_non_missing=ind_non_missing[t],t=t)
+                                DK_Filter(x=ft,xtilde=filtered,y=obs[t],v=residual,T=F1,Z=Z,P=P,H=Hm,Q=Q,K=K,C=C,ind_non_missing=ind_non_missing[t],t=t)
                          
                         res += np.sum(residual**2) 
                         if np.isnan(loglk): 
@@ -504,8 +504,7 @@ def run(y0,model,T,Qm=None,Hm=None,obs=None,steady_state=None,
             params_std = [np.sqrt(abs(hess_inv[i,i])) if not hess_inv[i,i] == 0 else np.nan for i in range(nc)]     
             # if not np.all(np.linalg.eigvals(hess_inv) > 0):
             #     cprint("\nThe hessian matrix not positive semi-definite: \ntry to change the initial values of the parameters!","red")
-               
-                  
+           
         else: 
             # L-BFGS-B, TNC, SLSQP, Powevll, and trust-constr  
             calibration_results = minimize(fun=fobj,x0=initial_values,method=algorithm,bounds=bounds,tol=1.e-6,options={'disp':False,'maxiter':10000})  

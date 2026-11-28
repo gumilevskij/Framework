@@ -33,6 +33,7 @@ class SmootherAlgorithm(Enum):
     BrysonFrazier        = 1 # Bryson, Frazier    
     Diffuse              = 2 # Diffuse Kalman Smoother (multivariate and univariate) with missing observations
     Durbin_Koopman       = 3 # Non-diffuse variant of Kalman smoother
+    Non_Diffuse_Smoother = 4 # Another variant of non-diffuse Kalman smoother
 
 
 @unique

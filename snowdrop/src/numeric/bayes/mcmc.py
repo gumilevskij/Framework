@@ -16,7 +16,7 @@ from snowdrop.src.utils.distributions import pdf
 from snowdrop.src.utils.distributions import getHyperParameters
 from snowdrop.src.numeric.solver import linear_solver
 from snowdrop.src.numeric.filters.filters import DK_Filter as dk_filter
-from snowdrop.src.numeric.filters.filters import Durbin_Koopman_Non_Diffuse_Filter as dk_non_diffuse_filter 
+from snowdrop.src.numeric.filters.filters import DK_Non_Diffuse_Filter
 from snowdrop.src.model.settings import SamplingAlgorithm
 from snowdrop.src.model.settings import PriorAssumption,FilterAlgorithm
 import snowdrop.src.numeric.solver.linear_solver as ls
@@ -135,7 +135,7 @@ def likelihood_logp(parameters,stds):
         # Apply Kalman filter to find log-likelyhood
         if not model_.FILTER is None and model_.FILTER.value == FilterAlgorithm.Non_Diffuse_Filter.value:
             yt,y,residual,P,_,K,S,Sinv,bUnivariate,loglk  = \
-                dk_non_diffuse_filter(x=yt,xtilde=y,y=obs_[t],T=F1,Z=Z_,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing_[t]) 
+                DK_Non_Diffuse_Filter(x=yt,xtilde=y,y=obs_[t],T=F1,Z=Z_,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing_[t]) 
         elif model_.FILTER.value == FilterAlgorithm.Durbin_Koopman.value: 
             yt,y,residual,P,K,S,Sinv,loglk = \
                 dk_filter(x=yt,xtilde=y,y=obs_[t],v=residual,T=F1,Z=Z_,P=P,H=Hm,Q=Q,K=K,C=C,ind_non_missing=ind_non_missing_[t],t=t)

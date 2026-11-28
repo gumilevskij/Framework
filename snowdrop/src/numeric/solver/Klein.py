@@ -302,8 +302,6 @@ def solution1(model,Jacob,C=None,qz_factor=1+1.e-6,debug=False,suppress_warnings
     C = -la.solve(Fyp @ g_plus + Fy0, C)
     Z = -la.inv(Fyp @ g_plus + Fy0)
    
-    
-    #####
     # State-space form:  [xf(t),a(t)] = [Tf,Ta] a(t-1) + [Kf,Ka] + [Rf,Ra] e(t)
     # where U a(t) = xb(t).
     T = np.concatenate((Tf,Ta),axis=0)
@@ -328,7 +326,7 @@ def solution2(model,Jacob,C=None,qz_factor=1+1e-10,debug=False,suppress_warnings
     """
     Find first-order accuracy approximation solution.
     
-    Implements an algoritm described by Michal Andrle in the paper:
+    Implements algoritm described by Michal Andrle in the paper:
     "Linear Approximation to Policy Function in IRIS Toolbox".
     
     For references please see:  
@@ -336,7 +334,7 @@ def solution2(model,Jacob,C=None,qz_factor=1+1e-10,debug=False,suppress_warnings
     
     Parameters:
         :param model: The Model object.
-        :type model: instance of class Model.
+        :type model: Instance of class Model.
         :param Jacob: Jacobian matrix.
         :type Jacob: numpy.ndarray.
         :param C: Array of constants.

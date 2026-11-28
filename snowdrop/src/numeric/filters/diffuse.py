@@ -57,7 +57,7 @@ def diffuse_filter(T,Z,R,Q,H,Y,C,a0,pp,mm,Ts,Nd,n_shocks,data_index,Pinf1,Pstar1
        nk:       int            
                  is the number of forecasting periods
        Pinf1:    mm*mm  2D array         
-                 is the diagonal matrix with with q ones and m-q zeros
+                 is the diagonal matrix with q ones and m-q zeros
        Pstar1:   mm*mm 2D array        
                  is the variance-covariance matrix with stationary variables
        kalman_tol:  number, float             
@@ -97,18 +97,13 @@ def diffuse_filter(T,Z,R,Q,H,Y,C,a0,pp,mm,Ts,Nd,n_shocks,data_index,Pinf1,Pstar1
 
     """
     try:
-        from snowdrop.src.numeric.filters.diffuse import missing_obs_diffuse_multivariate_filter
         alphahat,epsilonhat,etahat,atilde,P,aK,PK,decomp,V,N,dLIK,log_likelihood = \
             missing_obs_diffuse_multivariate_filter(T=T,Z=Z,R=R,Q=Q,H=H,Y=Y,C=C,a0=a0,pp=pp,mm=mm,Ts=Ts, \
                                                     Nd=Nd,n_shocks=n_shocks,data_index=data_index, \
                                                     Pinf1=Pinf1,Pstar1=Pstar1,decomp_flag=decomp_flag, \
                                                     state_uncertainty_flag=state_uncertainty_flag)
-        if not alphahat is None: 
-            P = P1
+
     except:
-        alphahat = None
-    if alphahat is None:
-        from snowdrop.src.numeric.filters.diffuse import missing_obs_diffuse_univariate_filter 
         alphahat,epsilonhat,etahat,atilde,P,aK,PK,decomp,V,N,dLIK,log_likelihood = \
             missing_obs_diffuse_univariate_filter(T=T,Z=Z,R=R,Q=Q,H=np.diag(H),Y=Y,C=C,a0=a0,pp=pp,mm=mm,Ts=Ts, \
                                                   Nd=Nd,n_shocks=n_shocks,data_index=data_index,Pinf1=Pinf1,Pstar1=Pstar1, \
@@ -282,7 +277,7 @@ def missing_obs_diffuse_multivariate_filter(T,Z,R,Q,H,Y,C,a0,pp,mm,Ts,Nd,n_shock
             Finf = ZZ@Pinf[:,:,t]@ZZ.T                                         # (5.7) in DK (2012)
             if np.linalg.cond(Finf,-2) < diffuse_kalman_tol:                   #F_{\infty,t} = 0
                 if not np.all(abs(Finf) < diffuse_kalman_tol):                 #rank-deficient but not rank 0                                                             # The univariate diffuse kalman filter should be used.
-                    return None,None,None,None,None,None,None,None,None,None,None
+                    return None
                 else:                                                          #rank of F_{\infty,t} is 0
                     Finf_singular[t] = True
                     temp  = ZZ@Pstar[:,:,t]@ZZ.T + H[np.ix_(di,di)]            # (5.7) in DK (2012)
@@ -291,7 +286,7 @@ def missing_obs_diffuse_multivariate_filter(T,Z,R,Q,H,Y,C,a0,pp,mm,Ts,Nd,n_shock
                     if np.linalg.cond(Fstar[np.ix_(di,di)][:,:,t],-2) < kalman_tol: #F_{*} is singular
                         if not np.all(abs(Fstar[np.ix_(di,di)][:,:,t])<kalman_tol):
                             # The univariate diffuse kalman filter should be used.
-                            return None,None,None,None,None,None,None,None,None,None,None
+                            return None
                         else: #rank 0
                             a[:,t+1] = T@a[:,t]+C
                             Pstar[:,:,t+1] = T@Pstar[:,:,t]@T.T+QQ
@@ -329,7 +324,7 @@ def missing_obs_diffuse_multivariate_filter(T,Z,R,Q,H,Y,C,a0,pp,mm,Ts,Nd,n_shock
         t += 1
        
     if t == Ts-1:
-        return None,None,None,None,None,None,None,None,None,None,None
+        return None
         
     # Forward pass of standard Kalman filter
     d = min(t-1,Ts-1)
@@ -351,7 +346,7 @@ def missing_obs_diffuse_multivariate_filter(T,Z,R,Q,H,Y,C,a0,pp,mm,Ts,Nd,n_shock
             sig2 = sig @ sig.T
     
             if np.any(np.diag(F)<kalman_tol) or np.linalg.cond(F/sig2,-2) < kalman_tol:
-                return None,None,None,None,None,None,None,None,None,None,None
+                return None
  
             temp = la.inv(F/sig2)/sig2
             k1 = -1

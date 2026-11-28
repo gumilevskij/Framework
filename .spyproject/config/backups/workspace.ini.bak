@@ -1,0 +1,12 @@
+[workspace]
+restore_data_on_startup = True
+save_data_on_exit = True
+save_history = True
+save_non_project_files = False
+project_type = 'empty-project-type'
+recent_files = ['greeks_cds.py', '../multi_asset_autocallable.py', '../Derivatives/src/heston.py', '../Derivatives/src/var.py', '../Derivatives/src/vol_surf_PCA.py', '../Derivatives/src/order_book.py', '../Derivatives/src/vol_surf_ML.py', '../Derivatives/src/calibration.py', '../Derivatives/src/cos.py']
+
+[main]
+version = 0.2.0
+recent_files = []
+

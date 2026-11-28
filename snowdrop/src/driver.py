@@ -1157,12 +1157,12 @@ def run(fname=None,model=None,y0=None,order=1,T=-1,Tmax=1.e6,irf=False,prefix=No
             from snowdrop.src.numeric.estimation.estimate import run
             elapsed,new_par_values,est_stds,Qest,Hest,priors = \
                 run(y0=y0,model=model,T=T,
-                          Qm=Q,Hm=H,obs=meas,steady_state=ss,
-                          ind_non_missing=ind_non_missing,
-                          fit_data_only=fit_data_only,
-                          estimate_Posterior=estimate_Posterior,
-                          estimate_ML=estimate_ML,
-                          algorithm=algorithm)
+                    Qm=Q,Hm=H,obs=meas,steady_state=ss,
+                    ind_non_missing=ind_non_missing,
+                    fit_data_only=fit_data_only,
+                    estimate_Posterior=estimate_Posterior,
+                    estimate_ML=estimate_ML,
+                    algorithm=algorithm)
             model.calibration['parameters'] = new_par_values
             model.priors = priors
             if not Qest is None: Q = Qest

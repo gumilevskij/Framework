@@ -14,7 +14,8 @@ from snowdrop.src.numeric.solver.util import getStableUnstableRowsColumns
 from snowdrop.src.numeric.filters.filters import Bryson_Frazier_Smoother
 from snowdrop.src.numeric.filters.filters import DK_Filter
 from snowdrop.src.numeric.filters.filters import DK_Smoother
-from snowdrop.src.numeric.filters.filters import Durbin_Koopman_Non_Diffuse_Filter as DK_Non_Diffuse_Filter 
+from snowdrop.src.numeric.filters.filters import DK_Non_Diffuse_Smoother
+from snowdrop.src.numeric.filters.filters import DK_Non_Diffuse_Filter 
 
 NT = 0
 
@@ -104,8 +105,6 @@ def linear_filter(model,T,periods,y0,Qm=None,Hm=None,obs=None,MULT=1,skip=0,miss
     nm = len(meas_variables)
     K = np.zeros((n,n))
    
-    Pstar=None;Pinf=None;P1=None;K=None;alphahat=None;loglk=None;Sinv=None;yl=None;epsilonhat=None
-    residuals=[None];lK=[None];lP=[None];lP1=[None];lS=[None];lSinv=[None];S=None;Sinv=None;etahat=None;res=None
     if nt <= 0:
         # Solution that does not take into account measurements
         count,yy,yyIter,err,elapsed = simulate(model=model,T=T,periods=periods,y0=y0,steady_state=steady_state)
@@ -200,6 +199,7 @@ def linear_filter(model,T,periods,y0,Qm=None,Hm=None,obs=None,MULT=1,skip=0,miss
         Pinf  = 0.5*(Pinf+Pinf.T)
        
 ###################################################### Kalman Filter
+        residuals=[];lK=[];lP=[];lP1=[];lS=[];lSinv=[];res=None
         
         if not model.FILTER is None and model.FILTER.value == FilterAlgorithm.Diffuse.value:
             from snowdrop.src.numeric.filters.diffuse import diffuse_filter
@@ -247,14 +247,14 @@ def linear_filter(model,T,periods,y0,Qm=None,Hm=None,obs=None,MULT=1,skip=0,miss
                             DK_Non_Diffuse_Filter(x=ft,xtilde=filtered,y=z,T=F1,Z=Z,P=P,Q=Q,H=Hm,C=C,bUnivariate=bUnivariate,ind_non_missing=ind_non_missing[t],t=t) 
                         y[t+1]  = filtered
                         yt[t+1] = ft
+                        lP1.append(P1)
                     
                     # Save arrays
-                    residuals.append(np.copy(res))
-                    lP.append(np.copy(P))
-                    lP1.append(np.copy(P1))
-                    lK.append(np.copy(K))
-                    lS.append(np.copy(S))
-                    lSinv.append(np.copy(Sinv))
+                    residuals.append(res)
+                    lP.append(P)
+                    lK.append(K)
+                    lS.append(S)
+                    lSinv.append(Sinv)
                         
                 else:
                     y[t+1] = F1 @ y[t] + C
@@ -262,32 +262,29 @@ def linear_filter(model,T,periods,y0,Qm=None,Hm=None,obs=None,MULT=1,skip=0,miss
 ########################################################      Kalman smoothing:
     
             if model.SMOOTHER is None:
-                y = y[1:2+T0]
+                y = y[1:1+T0]
                 
-            else:
-                       
-                smoothed_residuals = []; etahat = []; yl = []
-                r=np.zeros(n)
-                for t in range(nt,0,-1):
-                    Sinv = lSinv[t]
-                    K    = lK[t]
-                    res  = residuals[t]
-                    if model.SMOOTHER.value == SmootherAlgorithm.BrysonFrazier.value:
-                        if t == nt:
-                            L = np.zeros(F1.shape)
-                            l = np.zeros(y[t].shape)
-                        ys,Ps,L,l = Bryson_Frazier_Smoother(x=y[t],u=res,F=F1,H=Z,K=K,Sinv=Sinv,P=lP[t],L=L,l=l)
-                        res = obs[t-1] - Z @ ys
-                        smoothed_residuals.append(res)
+            else:      
+                smoothed_residuals = []; etahat = []; yl = []; ys = None
+                r = np.zeros(n)
+                for t in range(nt-1,-1,-1):
+                    tm = max(0,t-1)
+                    res=residuals[t]; Sinv=lSinv[t]; K=lK[t]; P=lP[t]; F=lS[t]; iF=lSinv[t]
+                    if len(lP1) > t:
+                        P1 = lP1[t] 
+                    else:
+                        P1 = lP[tm]
+                    if model.SMOOTHER.value == SmootherAlgorithm.Non_Diffuse_Smoother.value:
+                        ys,r,res,eta = DK_Non_Diffuse_Smoother(x=yt[t],y=obs[tm],T=F1,Z=Z,F=F,iF=iF,P=P,P1=P1,QRt=Qm@R.T,K=K,r=r,v=res,ind_non_missing=ind_non_missing[tm],t=t)
                     elif model.SMOOTHER.value == SmootherAlgorithm.Durbin_Koopman.value:
-                        ys,r,res,eta,eps = DK_Smoother(x=yt[t-1],y=obs[t-1],T=F1,Z=Z,F=lS[t],iF=lSinv[t],P=lP[t],QRt=Qm@R.T,K=K,H=Hm,r=r,v=res,ind_non_missing=ind_non_missing[t-1],t=t)
-                        smoothed_residuals.append(res)
-                        etahat.append(eta)
-                        
+                        ys,r,res,eta,eps = DK_Smoother(x=yt[t],y=obs[tm],T=F1,Z=Z,F=F,iF=iF,P=P,QRt=Qm@R.T,K=K,H=Hm,r=r,v=res,ind_non_missing=ind_non_missing[tm],t=t)
+                    
+                    smoothed_residuals.append(res)
+                    etahat.append(eta)
                     yl.append(ys)
                         
                 yl = yl[::-1]
-                for t in range(nt,T0+2):
+                for t in range(nt,T0+1):
                     yl.append(F1@yl[t-1]+C)
                 yl = np.array(yl[:1+T0])
                 y = y[1:2+T0]

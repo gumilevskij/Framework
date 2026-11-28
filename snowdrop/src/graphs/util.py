@@ -831,12 +831,12 @@ def plotFanChart(path_to_dir,dates,series,titles,header=None,
             ax.set_ylabel(ylabel)
         ax.plot(ser[nc],lw=3,color='k')
         for j in range(2,len(quantiles)):            
-            ax.plot(dates,ser[j].values,lw=1,color='grey',alpha=0.1)   
+            ax.plot(dates,ser[j].values,lw=1,color='green',alpha=0.1)   
         for j in range(2,len(ser)):            
-            ax.fill_between(dates,ser[j-1].values,ser[j].values,lw=2,color='blue',alpha=0.5-0.1*abs(nc-j))          
+            ax.fill_between(dates,ser[j-1].values,ser[j].values,lw=2,color='green',alpha=0.5-0.1*abs(nc-j))          
         plt.figtext(0.77,0.85,"Projection -->",fontsize=12,fontstyle='italic',color="k")
         ax.set_xlim(dates[0],end)
-        ax.axvspan(start,end,color='lightblue',alpha=0.1)
+        ax.axvspan(start,end,color='lightgreen',alpha=0.1)
         plt.setp(ax.get_xticklabels(),rotation=45,ha="right")
         ax.grid(True)
         
@@ -892,7 +892,7 @@ def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=
     from matplotlib.ticker import PercentFormatter
     import matplotlib.ticker as mtick
     
-    formatter = mtick.PercentFormatter(xmax=100.,decimals=1) 
+    formatter = mtick.PercentFormatter(xmax=100.0,decimals=1) 
     
     style.use(STYLE)
     
@@ -974,7 +974,8 @@ def plotTimeSeries(path_to_dir,header,titles,labels,series,sizes=None,fig_sizes=
                     bottomPlus,bottomMinus = 0,0
                     ax = plt.subplot(rows,columns,1+i)
                     ax.set_title(t,loc='center',wrap=True)
-                    if bPercent: ax.yaxis.set_major_formatter(formatter)
+                    if bPercent: 
+                        ax.yaxis.set_major_formatter(formatter)
                     data = {}
                     for j in range(n):
                         if entries[j] is None:
